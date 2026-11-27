@@ -14,6 +14,7 @@ export const speechSupported =
 // A gap this long between new words counts as a pause between items.
 // Lower = splits more eagerly. Tune here.
 export const PAUSE_MS = 450
+const DEBUG = typeof window !== 'undefined' && /[?&]debug\b/.test(window.location.search)
 
 function mapError(code) {
   switch (code) {
@@ -52,6 +53,10 @@ export function useSpeech() {
   const finalRef = useRef('')
   // word-level pause tracking: [{ w, gap }] — gap=true if a pause came before this word
   const wordsRef = useRef([])
+  const baseWordsRef = useRef([])   // words captured in earlier sessions (after auto-restart)
+  const lastWordsRef = useRef([])
+  const debugRef = useRef([])
+  const [debugLog, setDebugLog] = useState([])
   const lastEventRef = useRef(0)
 
   // Build (once) and return the single Recognition instance.
@@ -86,21 +91,44 @@ export function useSpeech() {
       setInterim(inter)
 
       // ---- pause detection ----
+      // Two signals mark an item boundary:
+      //  1) the engine started a NEW result segment (iOS/Chrome do this after a pause)
+      //  2) a long silence before a new word (timing)
       const now = Date.now()
       const gapMs = lastEventRef.current ? now - lastEventRef.current : 0
       lastEventRef.current = now
-      const full = [finalRef.current, inter].filter(Boolean).join(' ').trim()
-      const words = full.split(/\s+/).filter(Boolean)
+
+      const base = baseWordsRef.current           // words from earlier recognition sessions
+      const words = [...base]
+      const segStarts = new Set()
+      if (base.length) segStarts.add(base.length) // restart = new segment
+      for (let i = 0; i < e.results.length; i++) {
+        const segWords = (e.results[i][0].transcript || '').trim().split(/\s+/).filter(Boolean)
+        if (!segWords.length) continue
+        if (words.length) segStarts.add(words.length)
+        words.push(...segWords)
+      }
+      const inter2 = inter // (kept for clarity)
+      void inter2
+
       const prev = wordsRef.current
       let k = 0
       while (k < words.length && k < prev.length && words[k].toLowerCase() === prev[k].w.toLowerCase()) k++
       const next = words.map((w, i) => {
-        if (i < prev.length) return { w, gap: prev[i].gap }           // existing/revised word: keep its flag
-        // brand-new word at the tail: flag only the first word after a long silence
-        return { w, gap: i === prev.length && i > 0 && k >= prev.length && gapMs > PAUSE_MS }
+        const timed = i < prev.length
+          ? prev[i].timed
+          : (i === prev.length && i > 0 && k >= prev.length && gapMs > PAUSE_MS)
+        return { w, timed, gap: segStarts.has(i) || timed }
       })
       wordsRef.current = next
-      setMarked(next.map((o, i) => (i === 0 ? '' : o.gap ? ', ' : ' ') + o.w).join(''))
+      lastWordsRef.current = next.map(o => o.w)
+      const text = next.map((o, i) => (i === 0 ? '' : o.gap ? ', ' : ' ') + o.w).join('')
+      setMarked(text)
+      if (DEBUG) {
+        const line = `+${gapMs}ms r=${e.results.length} idx=${e.resultIndex} fin=${[...e.results].map(r => (r.isFinal ? 'F' : 'i')).join('')} | ${text.slice(-60)}`
+        debugRef.current = [...debugRef.current.slice(-9), line]
+        setDebugLog(debugRef.current)
+      }
     }
 
     rec.onerror = (e) => {
@@ -119,6 +147,8 @@ export function useSpeech() {
     rec.onend = () => {
       isRunningRef.current = false
       setInterim('')
+      baseWordsRef.current = [...lastWordsRef.current]
+      wordsRef.current = lastWordsRef.current.map((w, i) => ({ w, timed: wordsRef.current[i]?.timed || false, gap: false }))
 
       if (!wantListeningRef.current) {
         setListening(false)
@@ -157,6 +187,8 @@ export function useSpeech() {
     setInterim('')
     finalRef.current = ''
     wordsRef.current = []
+    baseWordsRef.current = []
+    lastWordsRef.current = []
     lastEventRef.current = 0
     setMarked('')
     wantListeningRef.current = true
@@ -191,8 +223,10 @@ export function useSpeech() {
     setError(null)
     finalRef.current = ''
     wordsRef.current = []
+    baseWordsRef.current = []
+    lastWordsRef.current = []
     setMarked('')
   }, [])
 
-  return { supported: speechSupported, listening, interim, finalText, marked, start, stop, reset, error }
+  return { supported: speechSupported, listening, interim, finalText, marked, debugLog, start, stop, reset, error }
 }

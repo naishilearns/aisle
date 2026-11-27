@@ -1,3 +1,7 @@
+// Voice dictation is built but hidden for now. Flip to true to bring it back
+// (mic button, listening sheet, and the empty-state copy all follow this flag).
+export const VOICE_ENABLED = false
+
 export const STORES = {
   tjs: { label: "TJ's", fullName: "Trader Joe's", color: '#C62A29', emoji: '🛒' },
   indian: { label: 'Indian', fullName: 'Indian Store', color: '#7A3FB5', emoji: '🌶️' },

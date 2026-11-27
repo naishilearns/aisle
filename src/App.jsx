@@ -14,7 +14,7 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from '@dnd-kit/sortable'
-import { CATEGORIES, CATEGORY_EMOJI, PROTEIN_KEYWORDS, STORES } from './constants'
+import { CATEGORIES, CATEGORY_EMOJI, PROTEIN_KEYWORDS, STORES, VOICE_ENABLED } from './constants'
 import { useItems } from './hooks/useItems'
 import { useStores } from './hooks/useStores'
 import { saveLearnedAssignment, detectCategory, loadLearnedFromRemote } from './utils/storeDetection'
@@ -98,10 +98,10 @@ function EmptyState() {
         Nothing in the bag yet
       </h2>
       <p style={{ color: 'var(--text-mid)', fontSize: 15, fontWeight: 600, margin: '10px 0 0', lineHeight: 1.4 }}>
-        Say your whole list, or add one item.<br />We'll sort it by store.
+        {VOICE_ENABLED ? <>Say your whole list, or add one item.<br />We'll sort it by store.</> : <>Add an item and we'll<br />sort it by store.</>}
       </p>
       <p style={{ color: 'var(--text)', fontSize: 14, fontWeight: 700, margin: '16px 0 0' }}>
-        Try: "milk, eggs and basmati rice"
+        {VOICE_ENABLED ? 'Try: "milk, eggs and basmati rice"' : 'Try: "basmati rice"'}
       </p>
     </div>
   )
@@ -672,7 +672,7 @@ export default function App() {
         >
           Add item
         </PrimaryButton>
-        {speechSupported && (
+        {VOICE_ENABLED && speechSupported && (
           <button
             aria-label="Dictate a list"
             onClick={() => { listenRef.current?.startListening(); setListenOpen(true) }}
@@ -699,7 +699,7 @@ export default function App() {
       </div>
 
       {/* Listen Sheet */}
-      <ListenSheet
+      {VOICE_ENABLED && <ListenSheet
         ref={listenRef}
         open={listenOpen}
         onClose={() => setListenOpen(false)}
@@ -710,7 +710,7 @@ export default function App() {
         allStores={allStores}
         allStoreOrder={allStoreOrder}
         theme={theme}
-      />
+      />}
 
       {/* Add Sheet */}
       <AddSheet

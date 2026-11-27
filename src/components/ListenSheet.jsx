@@ -47,7 +47,7 @@ function TranscriptText({ finalText, parsedItems, allStores, theme, interim }) {
 }
 
 const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, allStores = {}, allStoreOrder = [], theme = 'dark' }, ref) {
-  const { listening, interim, finalText, marked, start, stop, error } = useSpeech()
+  const { listening, interim, finalText, marked, debugLog, start, stop, error } = useSpeech()
 
   // The parent calls this synchronously inside the tap handler that opens the sheet,
   // so the browser sees recognition start from a real user gesture.
@@ -194,12 +194,18 @@ const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, all
       </div>
 
       {/* Transcript + item chips */}
-      <div style={{ padding: '32px 24px 0', paddingBottom: 280, overflowY: 'auto', maxHeight: '100%' }}>
+      <div
+        style={{
+          position: 'absolute', left: 0, right: 0,
+          top: 'calc(env(safe-area-inset-top, 44px) + 82px)', bottom: 262,
+          padding: '16px 24px 8px', overflowY: 'auto',
+        }}
+      >
         {error ? (
           <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--danger)', lineHeight: 1.5 }}>{error}</p>
         ) : (
           <>
-            <p style={{ margin: 0, fontSize: 28, fontWeight: 800, lineHeight: 1.55, color: 'var(--text)' }}>
+            <p style={{ margin: 0, fontSize: (finalText.length + interim.length) > 70 ? 20 : 28, fontWeight: 800, lineHeight: 1.5, color: 'var(--text)' }}>
               <TranscriptText
                 finalText={finalText}
                 parsedItems={parsedItems}
@@ -250,6 +256,10 @@ const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, all
           </div>
         )}
       </div>
+
+      {debugLog && debugLog.length > 0 && (
+        <pre style={{ position: 'absolute', left: 8, right: 8, top: 120, margin: 0, padding: 8, fontSize: 9, lineHeight: 1.3, background: 'rgba(0,0,0,.75)', color: '#9f9', borderRadius: 8, zIndex: 5, whiteSpace: 'pre-wrap', pointerEvents: 'none' }}>{debugLog.join('\n')}</pre>
+      )}
 
       {/* Waveform bars */}
       <div

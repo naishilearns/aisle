@@ -99,6 +99,7 @@ async function handleParse(model, payload, res) {
     `- Commas in the transcript mark where the speaker PAUSED. A pause is a strong item boundary: "milk, paneer, dish soap" is three separate items. Never merge text across a comma into one item.\n` +
     `- Within a comma-free stretch there is no pause: split only where the words are clearly separate products ("milk and eggs" is two; "greek yogurt" and "dish soap" are one each).\n` +
     `- Only merge across a comma when one side is plainly an unfinished fragment that is not a product by itself (e.g. "lavender, tea" -> "Lavender tea"; "cottage, cheese" -> "Cottage cheese").\n` +
+    `- Spoken asides that talk to the app are never items: e.g. "honey and lavender tea are different" means honey and lavender tea are two separate items (output Honey and Lavender tea; do not output the sentence).\n` +
     `- SPOKEN CORRECTIONS change the list, they are never items themselves. Apply them in order and return only the final list:\n` +
     `  * "actually remove the rice", "take off the rice", "scratch the rice", "never mind the rice", "forget the rice" -> delete rice if it was said earlier.\n` +
     `  * "actually make it X" / "change X to Y" / "no wait, Y instead" -> replace the earlier item.\n` +

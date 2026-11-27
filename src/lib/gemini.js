@@ -36,7 +36,7 @@ export async function parseList(rawText, storeOptions) {
       fetch('/api/gemini', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ task: 'parse', payload: { rawText, storeOptions } }),
+        body: JSON.stringify({ task: 'parse', payload: { rawText, storeOptions, learned: getLearnedAssignments() } }),
       }),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 20000)),
     ])

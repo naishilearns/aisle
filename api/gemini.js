@@ -72,7 +72,7 @@ async function handleSort(model, payload, res) {
 
 // ─── Task: parse (split spoken grocery list into items) ───────────────────────
 async function handleParse(model, payload, res) {
-  const { rawText, storeOptions } = payload ?? {}
+  const { rawText, storeOptions, learned } = payload ?? {}
   if (
     typeof rawText !== 'string' || !rawText.trim() || rawText.length > MAX_TEXT_LEN ||
     !Array.isArray(storeOptions) || storeOptions.length === 0 || storeOptions.length > MAX_ITEMS
@@ -80,19 +80,36 @@ async function handleParse(model, payload, res) {
 
   const storeList = storeOptions.map(s => `${s.id} = ${s.fullName}`).join('\n')
   const storeIds = storeOptions.map(s => s.id).join(', ')
+  const validIds = new Set(storeOptions.map(s => s.id))
+
+  // The user's own past choices always win. Cap size and sanitise.
+  const learnedLines = Object.entries(learned && typeof learned === 'object' ? learned : {})
+    .filter(([k, v]) => typeof k === 'string' && k.length < 60 && validIds.has(v))
+    .slice(0, 80)
+    .map(([k, v]) => `${k.replace(/["\n]/g, ' ')} -> ${v}`)
+    .join('\n')
 
   const prompt =
-    `You are a grocery assistant. Split a spoken grocery list into individual items.\n\n` +
-    `Rules:\n` +
-    `- The transcript has no punctuation (spoken aloud). iOS capitalizes the first word of new phrases after pauses.\n` +
-    `- Multi-word items like "Greek yogurt", "basmati rice", "cottage cheese" must stay as ONE item.\n` +
-    `- Fix obvious speech-to-text errors in grocery context (e.g. "bear" → "pear").\n` +
-    `- Sentence-case each name: capitalize only the first letter, rest lowercase.\n` +
-    `- Assign each item to exactly one store ID from: ${storeIds}\n` +
-    `- Assign a category from: ${VALID_CATEGORIES.join(', ')}\n\n` +
+    `You split a spoken grocery list into items and sort them by store.\n\n` +
+    `SPLITTING\n` +
+    `- The transcript is speech-to-text with no punctuation. iOS capitalizes the first word of a new phrase after a pause: treat that as a hint, not a rule.\n` +
+    `- One item per product. Keep multi-word products whole ("Greek yogurt", "basmati rice", "cottage cheese", "dish soap", "peanut butter").\n` +
+    `- Words like "and", "then", "also", "plus", "I need", "get some" are separators or filler, never part of a name.\n` +
+    `- Do not invent items. Do not drop items. Do not merge two products into one.\n` +
+    `- Fix obvious mishearings only when the result is clearly a grocery item (e.g. "bear" -> "pear").\n` +
+    `- Sentence-case each name; keep a quantity only if spoken ("2 lbs chicken" -> name "Chicken", keep it out of the name).\n\n` +
+    `STORE RULES (use exactly one store id from the list: ${storeIds})\n` +
+    `1. If the item appears in "User's past choices" below, use that store. Always.\n` +
+    `2. Indian grocery store: Indian staples and specialty items (paneer, ghee, atta, dal, lentils, basmati rice, masala and spices, papad, pickles, chai, curry leaves, Indian snacks and sweets).\n` +
+    `3. Costco: large bulk-pack staples (paper towels, toilet paper, rotisserie chicken, big bags of nuts, frozen berries, olive oil, batteries).\n` +
+    `4. Trader Joe's: its signature packaged items (frozen meals, dips, snacks, nut butters, flowers, wine) and cheaper fresh basics.\n` +
+    `5. Fred Meyer: everyday groceries, fresh produce, dairy, meat, household goods and pharmacy items, and the default when nothing else fits.\n` +
+    `6. Only use stores that are in the list below; if the best store is missing, use the first store in the list.\n\n` +
+    `CATEGORY: one of ${VALID_CATEGORIES.join(', ')}.\n\n` +
     `Stores:\n${storeList}\n\n` +
+    (learnedLines ? `User's past choices (item -> store id):\n${learnedLines}\n\n` : '') +
     `Transcript: "${rawText.trim()}"\n\n` +
-    `Return ONLY a JSON array. Example:\n` +
+    `Return ONLY a JSON array, no prose, no code fences. Example:\n` +
     `[{"name":"Greek yogurt","storeId":"fredmeyer","category":"Dairy"},{"name":"Basmati rice","storeId":"indian","category":"Pantry"}]`
 
   const result = await model.generateContent(prompt)
@@ -104,14 +121,18 @@ async function handleParse(model, payload, res) {
   const arr = JSON.parse(m ? m[0] : text)
   if (!Array.isArray(arr)) return res.status(200).json([])
 
-  const validIds = new Set(storeOptions.map(s => s.id))
+  const learnedMap = learned && typeof learned === 'object' ? learned : {}
   const items = arr
     .filter(item => item && typeof item.name === 'string' && item.name.trim())
-    .map(item => ({
-      name: item.name.trim(),
-      storeId: validIds.has(item.storeId) ? item.storeId : storeOptions[0].id,
-      category: VALID_CATEGORIES.includes(item.category) ? item.category : 'Pantry',
-    }))
+    .map(item => {
+      const name = item.name.trim()
+      const forced = learnedMap[name.toLowerCase()]
+      return {
+        name,
+        storeId: validIds.has(forced) ? forced : validIds.has(item.storeId) ? item.storeId : storeOptions[0].id,
+        category: VALID_CATEGORIES.includes(item.category) ? item.category : 'Pantry',
+      }
+    })
 
   return res.status(200).json(items)
 }

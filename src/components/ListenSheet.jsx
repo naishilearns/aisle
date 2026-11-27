@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react'
 import { useSpeech } from '../lib/speech'
 import { parseList, splitQuick } from '../lib/gemini'
 import { storeColors } from '../utils/storeColors'
@@ -46,8 +46,12 @@ function TranscriptText({ finalText, parsedItems, allStores, theme, interim }) {
   return <>{nodes}</>
 }
 
-export default function ListenSheet({ open, onClose, onDone, allStores = {}, allStoreOrder = [], theme = 'dark' }) {
+const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, allStores = {}, allStoreOrder = [], theme = 'dark' }, ref) {
   const { listening, interim, finalText, start, stop, error } = useSpeech()
+
+  // The parent calls this synchronously inside the tap handler that opens the sheet,
+  // so the browser sees recognition start from a real user gesture.
+  useImperativeHandle(ref, () => ({ startListening: () => start() }), [start])
   const [emptyWarning, setEmptyWarning] = useState(false)
   const [parsedItems, setParsedItems] = useState([])
   const [isSorting, setIsSorting] = useState(false)
@@ -183,7 +187,7 @@ export default function ListenSheet({ open, onClose, onDone, allStores = {}, all
 
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 800, color: 'var(--text)' }}>
           <span style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF7BAC', flexShrink: 0 }} />
-          {isSorting ? 'Sorting your list…' : 'Listening'}
+          {isSorting ? 'Sorting your list…' : listening ? 'Listening' : error ? 'Mic problem' : 'Tap the mic to start'}
         </span>
 
         <span style={{ width: 44, flexShrink: 0 }} />
@@ -312,4 +316,6 @@ export default function ListenSheet({ open, onClose, onDone, allStores = {}, all
       </div>
     </div>
   )
-}
+})
+
+export default ListenSheet

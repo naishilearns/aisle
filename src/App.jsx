@@ -134,6 +134,7 @@ export default function App() {
   const [nudgeDismissed, setNudgeDismissed] = useState(false)
   const [addToast, setAddToast] = useState(null) // { itemName, storeName }
   const [listenOpen, setListenOpen] = useState(false)
+  const listenRef = useRef(null)
   const addToastTimer = useRef(null)
 
   const { items, addItem, toggleItem, removeItem, updateItemStore, reorderItems, moveStoreItems, uncheckAll, clearAll, loadFromRemote: loadItemsFromRemote } = useItems()
@@ -674,7 +675,7 @@ export default function App() {
         {speechSupported && (
           <button
             aria-label="Dictate a list"
-            onClick={() => setListenOpen(true)}
+            onClick={() => { listenRef.current?.startListening(); setListenOpen(true) }}
             style={{
               flexShrink: 0,
               width: 58,
@@ -699,6 +700,7 @@ export default function App() {
 
       {/* Listen Sheet */}
       <ListenSheet
+        ref={listenRef}
         open={listenOpen}
         onClose={() => setListenOpen(false)}
         onDone={({ rawText, items }) => {

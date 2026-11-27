@@ -55,7 +55,7 @@ export function splitQuick(rawText, allStoreOrder) {
   if (!rawText.trim()) return []
 
   // 1. Split on explicit separator phrases
-  const explicitParts = rawText.split(/,\s*|\s+and\s+|\s+then\s+|\s+plus\s+/gi)
+  const explicitParts = rawText.split(/,\s*|\s+and\s+|\s+then\s+|\s+plus\s+|\s+(?=actually\s)/gi)
 
   // 2. Within each part split before Capitalized words when previous word is lowercase
   const segments = []
@@ -77,7 +77,27 @@ export function splitQuick(rawText, allStoreOrder) {
 
   // 3. Assign each segment a storeId and category via keyword rules
   const learned = getLearnedAssignments()
-  return segments
+  // 2b. Spoken edits: "actually remove the rice" deletes an earlier item;
+  //     leading "add / also add / I need" is filler.
+  const REMOVE = /^(?:actually|no|wait|oh)?[,\s]*(?:wait[,\s]*)?(?:please\s+)?(?:remove|delete|take off|take out|scratch|forget|cancel|skip|never mind|nevermind)\s+(?:the\s+|that\s+|my\s+)?(.+)$/i
+  const FILLER = /^(?:then\s+)?(?:also\s+)?(?:add|get|grab|i need|we need|put)\s+(?:some\s+|a\s+|an\s+)?/i
+  const kept = []
+  for (const seg of segments) {
+    const t = seg.trim()
+    const rm = t.match(REMOVE)
+    if (rm) {
+      const target = rm[1].toLowerCase().replace(/[.!?]+$/, '').trim()
+      if (target === 'that' || target === 'it') { kept.pop(); continue }
+      for (let i = kept.length - 1; i >= 0; i--) {
+        const k = kept[i].toLowerCase()
+        if (k.includes(target) || target.includes(k)) { kept.splice(i, 1); break }
+      }
+      continue
+    }
+    kept.push(t.replace(FILLER, ''))
+  }
+
+  return kept
     .map(seg => {
       const trimmed = seg.trim()
       if (trimmed.length < 2) return null

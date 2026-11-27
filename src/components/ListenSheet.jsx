@@ -47,7 +47,7 @@ function TranscriptText({ finalText, parsedItems, allStores, theme, interim }) {
 }
 
 const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, allStores = {}, allStoreOrder = [], theme = 'dark' }, ref) {
-  const { listening, interim, finalText, start, stop, error } = useSpeech()
+  const { listening, interim, finalText, marked, start, stop, error } = useSpeech()
 
   // The parent calls this synchronously inside the tap handler that opens the sheet,
   // so the browser sees recognition start from a real user gesture.
@@ -75,7 +75,7 @@ const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, all
 
   // Live parse: show splitQuick immediately, then replace with Gemini after 900 ms
   useEffect(() => {
-    const combined = [finalText, interim].filter(Boolean).join(' ').trim()
+    const combined = marked.trim()
     if (!combined) {
       setParsedItems([])
       return
@@ -98,7 +98,7 @@ const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, all
     }, 900)
 
     return () => clearTimeout(timer)
-  }, [finalText, interim]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [marked]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleClose() {
     stop()
@@ -114,7 +114,7 @@ const ListenSheet = forwardRef(function ListenSheet({ open, onClose, onDone, all
 
     // User tapped Done
     stop()
-    const combined = [finalText, interim].filter(Boolean).join(' ').trim()
+    const combined = marked.trim()
     if (!combined) {
       setEmptyWarning(true)
       return

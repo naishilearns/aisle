@@ -11,6 +11,10 @@ export const speechSupported =
   (window.isSecureContext ?? true) &&
   !!(window.SpeechRecognition || window.webkitSpeechRecognition)
 
+// A gap this long between new words counts as a pause between items.
+// Lower = splits more eagerly. Tune here.
+export const PAUSE_MS = 450
+
 function mapError(code) {
   switch (code) {
     case 'not-allowed':
@@ -33,6 +37,8 @@ export function useSpeech() {
   const [interim, setInterim] = useState('')
   const [finalText, setFinalText] = useState('')
   const [error, setError] = useState(null)
+  // Transcript with ', ' inserted wherever the speaker paused (pause = item boundary)
+  const [marked, setMarked] = useState('')
 
   // ONE recognition instance, created lazily and reused for the entire session
   const recRef = useRef(null)
@@ -44,6 +50,9 @@ export function useSpeech() {
   const restartCountRef = useRef(0)
   // Accumulated final text across all restarts (not cleared on restart)
   const finalRef = useRef('')
+  // word-level pause tracking: [{ w, gap }] — gap=true if a pause came before this word
+  const wordsRef = useRef([])
+  const lastEventRef = useRef(0)
 
   // Build (once) and return the single Recognition instance.
   // Defined as a plain function inside the hook — all state access goes through refs,
@@ -75,6 +84,23 @@ export function useSpeech() {
         }
       }
       setInterim(inter)
+
+      // ---- pause detection ----
+      const now = Date.now()
+      const gapMs = lastEventRef.current ? now - lastEventRef.current : 0
+      lastEventRef.current = now
+      const full = [finalRef.current, inter].filter(Boolean).join(' ').trim()
+      const words = full.split(/\s+/).filter(Boolean)
+      const prev = wordsRef.current
+      let k = 0
+      while (k < words.length && k < prev.length && words[k].toLowerCase() === prev[k].w.toLowerCase()) k++
+      const next = words.map((w, i) => {
+        if (i < prev.length) return { w, gap: prev[i].gap }           // existing/revised word: keep its flag
+        // brand-new word at the tail: flag only the first word after a long silence
+        return { w, gap: i === prev.length && i > 0 && k >= prev.length && gapMs > PAUSE_MS }
+      })
+      wordsRef.current = next
+      setMarked(next.map((o, i) => (i === 0 ? '' : o.gap ? ', ' : ' ') + o.w).join(''))
     }
 
     rec.onerror = (e) => {
@@ -130,6 +156,9 @@ export function useSpeech() {
     setFinalText('')
     setInterim('')
     finalRef.current = ''
+    wordsRef.current = []
+    lastEventRef.current = 0
+    setMarked('')
     wantListeningRef.current = true
     restartCountRef.current = 0
 
@@ -161,7 +190,9 @@ export function useSpeech() {
     setInterim('')
     setError(null)
     finalRef.current = ''
+    wordsRef.current = []
+    setMarked('')
   }, [])
 
-  return { supported: speechSupported, listening, interim, finalText, start, stop, reset, error }
+  return { supported: speechSupported, listening, interim, finalText, marked, start, stop, reset, error }
 }

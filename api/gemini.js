@@ -92,10 +92,19 @@ async function handleParse(model, payload, res) {
   const prompt =
     `You split a spoken grocery list into items and sort them by store.\n\n` +
     `SPLITTING\n` +
-    `- The transcript is speech-to-text with no punctuation. iOS capitalizes the first word of a new phrase after a pause: treat that as a hint, not a rule.\n` +
+    `- The transcript is speech-to-text. Any commas were inserted by pause detection; there is otherwise no punctuation.\n` +
     `- One item per product. Keep multi-word products whole ("Greek yogurt", "basmati rice", "cottage cheese", "dish soap", "peanut butter").\n` +
     `- Words like "and", "then", "also", "plus", "I need", "get some" are separators or filler, never part of a name.\n` +
     `- Do not invent items. Do not drop items. Do not merge two products into one.\n` +
+    `- Commas in the transcript mark where the speaker PAUSED. A pause is a strong item boundary: "milk, paneer, dish soap" is three separate items. Never merge text across a comma into one item.\n` +
+    `- Within a comma-free stretch there is no pause: split only where the words are clearly separate products ("milk and eggs" is two; "greek yogurt" and "dish soap" are one each).\n` +
+    `- Only merge across a comma when one side is plainly an unfinished fragment that is not a product by itself (e.g. "lavender, tea" -> "Lavender tea"; "cottage, cheese" -> "Cottage cheese").\n` +
+    `- SPOKEN CORRECTIONS change the list, they are never items themselves. Apply them in order and return only the final list:\n` +
+    `  * "actually remove the rice", "take off the rice", "scratch the rice", "never mind the rice", "forget the rice" -> delete rice if it was said earlier.\n` +
+    `  * "actually make it X" / "change X to Y" / "no wait, Y instead" -> replace the earlier item.\n` +
+    `  * "add X", "also X", "then add X", "I need X" -> X is a normal item; drop the lead-in words.\n` +
+    `  * "scratch that" / "ignore that" removes the item mentioned just before it.\n` +
+    `  If a removal names something never said, ignore the removal.\n` +
     `- Fix obvious mishearings only when the result is clearly a grocery item (e.g. "bear" -> "pear").\n` +
     `- Sentence-case each name; keep a quantity only if spoken ("2 lbs chicken" -> name "Chicken", keep it out of the name).\n\n` +
     `STORE RULES (use exactly one store id from the list: ${storeIds})\n` +

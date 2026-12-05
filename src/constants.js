@@ -265,7 +265,7 @@ export const PROTEIN_KEYWORDS = [
   'cottage cheese', 'peanut butter', 'almonds', 'cashews', 'quinoa',
 ]
 
-export const HINT_CHIPS = ['olive oil', 'avocado', 'turmeric', 'edamame', 'kirkland']
+export const HINT_CHIPS = ['olive oil', 'avocado', 'turmeric', 'edamame']
 
 export const DEFAULT_ITEMS = [
   { name: 'Edamame', store: 'tjs', category: 'Frozen' },

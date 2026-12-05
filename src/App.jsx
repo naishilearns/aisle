@@ -30,6 +30,9 @@ import AddSheet from './components/AddSheet'
 import ManageStoresSheet from './components/ManageStoresSheet'
 import ListenSheet from './components/ListenSheet'
 import PrimaryButton from './components/PrimaryButton'
+import CategoryIcon from './components/CategoryIcon'
+import DoneSheet from './components/DoneSheet'
+import ConfirmDialog from './components/ConfirmDialog'
 import { speechSupported } from './lib/speech'
 
 function hasProtein(items) {
@@ -45,9 +48,10 @@ function getGreeting() {
   return 'Good evening'
 }
 
-function CategoryHeader({ category }) {
+function CategoryHeader({ category, color }) {
   return (
-    <div style={{ padding: '12px 16px 4px' }}>
+    <div style={{ padding: '12px 16px 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
+      <CategoryIcon category={category} size={14} color={color ?? 'var(--text-mid)'} />
       <span style={{
         color: 'var(--text-mid)',
         fontSize: '11px',
@@ -134,6 +138,7 @@ export default function App() {
   const [nudgeDismissed, setNudgeDismissed] = useState(false)
   const [addToast, setAddToast] = useState(null) // { itemName, storeName }
   const [listenOpen, setListenOpen] = useState(false)
+  const [doneOpen, setDoneOpen] = useState(false)
   const listenRef = useRef(null)
   const addToastTimer = useRef(null)
 
@@ -180,6 +185,22 @@ export default function App() {
     }),
     [items]
   )
+
+  const allDone = useMemo(
+    () => items.length > 0 && items.every(i => i.checked),
+    [items]
+  )
+
+  // Track previous allDone — initialized to current so we don't fire on first load
+  const prevAllDoneRef = useRef(allDone)
+  useEffect(() => {
+    if (allDone && !prevAllDoneRef.current) {
+      setDoneOpen(true)
+    }
+    prevAllDoneRef.current = allDone
+  }, [allDone])
+
+  const paperColor = theme === 'dark' ? '#2A1F2D' : '#FBF8F2'
 
   const showNudge = !nudgeDismissed && items.length >= 5 && !hasProtein(items)
 
@@ -313,7 +334,7 @@ export default function App() {
                       style={{ animation: `staggerIn 300ms ease ${index * 50}ms both` }}
                     >
                       {hasItems ? (
-                        <StoreCard store={store} colors={colors} tilt={index}>
+                        <StoreCard store={store} colors={colors} tilt={index} paperColor={paperColor}>
                           {groupItems.map(item => (
                             <ItemCard
                               key={item.id}
@@ -401,10 +422,10 @@ export default function App() {
 
     return (
       <div className="px-5 pt-2">
-        <StoreCard full store={store} colors={colors} tilt={0} right={<Progress />}>
+        <StoreCard full store={store} colors={colors} tilt={0} right={<Progress />} paperColor={paperColor}>
           {grouped.map(({ category, items: catItems }) => (
             <div key={category}>
-              <CategoryHeader category={category} />
+              <CategoryHeader category={category} color={colors.ring} />
               {catItems.map(item => (
                 <ItemCard
                   key={item.id}
@@ -739,55 +760,23 @@ export default function App() {
         theme={theme}
       />
 
+      {/* Done Sheet — appears when every item is checked */}
+      <DoneSheet
+        open={doneOpen}
+        onClose={() => setDoneOpen(false)}
+        onUncheckAll={() => { uncheckAll(); setDoneOpen(false) }}
+        onClearAll={() => { setDoneOpen(false); setConfirmDialog('clearAll') }}
+      />
+
       {/* Confirmation Dialog */}
-      {confirmDialog && (
-        <div
-          className="fixed inset-0 flex items-center justify-center px-6"
-          style={{ backgroundColor: 'var(--overlay)', backdropFilter: 'blur(4px)', zIndex: 200 }}
-          onClick={() => setConfirmDialog(null)}
-        >
-          <div
-            className="w-full max-w-xs p-6"
-            style={{
-              borderRadius: '20px',
-              backgroundColor: 'var(--dialog-bg)',
-              border: '1px solid var(--dialog-border)',
-            }}
-            onClick={e => e.stopPropagation()}
-          >
-            <h3 style={{ color: 'var(--text)', fontSize: '17px', fontWeight: 600, margin: '0 0 8px' }}>
-              Delete all items?
-            </h3>
-            <p style={{ color: 'var(--text-mid)', fontSize: '14px', lineHeight: 1.4, margin: '0 0 20px' }}>
-              This cannot be undone.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setConfirmDialog(null)}
-                style={{
-                  flex: 1, padding: '12px', borderRadius: '16px',
-                  backgroundColor: 'var(--cancel-bg)', color: 'var(--cancel-text)',
-                  border: '1px solid var(--cancel-border)', fontSize: '15px',
-                  fontWeight: 500, cursor: 'pointer', fontFamily: '"Plus Jakarta Sans", sans-serif',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirm}
-                style={{
-                  flex: 1, padding: '12px', borderRadius: '16px',
-                  backgroundColor: 'var(--danger-bg)', color: '#FFFFFF', border: 'none',
-                  fontSize: '15px', fontWeight: 600, cursor: 'pointer',
-                  fontFamily: '"Plus Jakarta Sans", sans-serif',
-                }}
-              >
-                Delete All
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmDialog === 'clearAll'}
+        title="Clear your list?"
+        body="All items will be removed. This can't be undone."
+        confirmLabel="Clear all"
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirmDialog(null)}
+      />
     </div>
   )
 }

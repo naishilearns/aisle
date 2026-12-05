@@ -48,10 +48,10 @@ function getGreeting() {
   return 'Good evening'
 }
 
-function CategoryHeader({ category, color }) {
+function CategoryHeader({ category }) {
   return (
-    <div style={{ padding: '12px 16px 4px', display: 'flex', alignItems: 'center', gap: 6 }}>
-      <CategoryIcon category={category} size={14} color={color ?? 'var(--text-mid)'} />
+    <div style={{ padding: '4px 16px 2px', display: 'flex', alignItems: 'center', gap: 10 }}>
+      <CategoryIcon category={category} size={28} flat />
       <span style={{
         color: 'var(--text-mid)',
         fontSize: '11px',
@@ -425,7 +425,7 @@ export default function App() {
         <StoreCard full store={store} colors={colors} tilt={0} right={<Progress />} paperColor={paperColor}>
           {grouped.map(({ category, items: catItems }) => (
             <div key={category}>
-              <CategoryHeader category={category} color={colors.ring} />
+              <CategoryHeader category={category} />
               {catItems.map(item => (
                 <ItemCard
                   key={item.id}

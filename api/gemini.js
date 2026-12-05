@@ -9,7 +9,7 @@ const RL_MAX = 30
 
 const VALID_CATEGORIES = [
   'Produce', 'Dairy', 'Protein', 'Frozen', 'Pantry',
-  'Spices', 'Snacks', 'Beverages', 'Bakery', 'Household', 'Bulk',
+  'Spices', 'Snacks', 'Beverages', 'Bakery', 'Household',
 ]
 
 // ─── In-memory per-IP rate limit (resets on cold start) ───────────────────────

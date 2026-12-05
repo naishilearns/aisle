@@ -1,12 +1,22 @@
 import { useState, useEffect } from 'react'
 import { DEFAULT_ITEMS } from '../constants'
+import { detectCategory } from '../utils/storeDetection'
 
 const STORAGE_KEY = 'aisle-items'
 const LEARNED_KEY = 'aisle-learned'
 
+// One-time idempotent migration: items categorised as 'Bulk' get re-detected
+function migrateBulk(items) {
+  return items.map(item =>
+    item.category === 'Bulk'
+      ? { ...item, category: detectCategory(item.name, item.store) }
+      : item
+  )
+}
+
 function loadItems() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+    return migrateBulk(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'))
   } catch {
     return []
   }
@@ -94,7 +104,7 @@ export function useItems() {
     if (!Array.isArray(remoteItems)) return
     // Normalize each item to ensure all rendered fields are primitives,
     // preventing React Error #130 if Supabase returns unexpected types.
-    setItems(remoteItems.map((item, idx) => ({
+    setItems(migrateBulk(remoteItems.map((item, idx) => ({
       ...item,
       id: item?.id != null ? String(item.id) : String(Date.now() + idx),
       name: typeof item?.name === 'string' ? item.name : String(item?.name ?? ''),
@@ -102,7 +112,7 @@ export function useItems() {
       category: typeof item?.category === 'string' ? item.category : 'Pantry',
       checked: Boolean(item?.checked),
       order: typeof item?.order === 'number' ? item.order : idx,
-    })))
+    }))))
   }
 
   return { items, addItem, toggleItem, removeItem, updateItemStore, reorderItems, moveStoreItems, uncheckAll, clearAll, resetToDefaults, loadFromRemote }

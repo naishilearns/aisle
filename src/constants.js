@@ -19,13 +19,13 @@ export const CATEGORIES = {
   tjs: ['Frozen', 'Produce', 'Dairy', 'Protein', 'Snacks', 'Bakery', 'Pantry', 'Spices'],
   indian: ['Spices', 'Pantry', 'Produce', 'Protein', 'Dairy'],
   fredmeyer: ['Produce', 'Protein', 'Dairy', 'Pantry', 'Snacks', 'Bakery', 'Beverages', 'Household'],
-  costco: ['Produce', 'Protein', 'Bulk', 'Pantry', 'Household', 'Frozen', 'Snacks', 'Dairy'],
+  costco: ['Produce', 'Protein', 'Pantry', 'Household', 'Frozen', 'Snacks', 'Dairy'],
 }
 
 export const CATEGORY_EMOJI = {
   Frozen: '🧊', Produce: '🥦', Snacks: '🍿', Dairy: '🥛',
   Protein: '🥩', Pantry: '🫙', Spices: '🌿', Bakery: '🥖',
-  Beverages: '🥤', Household: '🧹', Bulk: '📦', Other: '📦',
+  Beverages: '🥤', Household: '🧹', Other: '📦',
 }
 
 // Universal category keywords — order matters (most specific first)
@@ -117,9 +117,6 @@ export const UNIVERSAL_CATEGORY_KEYWORDS = {
     'dried mango', 'dried fruit', 'raisins', 'granola',
     'chivda', 'bhujia', 'sev', 'chakli', 'mathri', 'namkeen', 'murukkus',
     'hummus', 'salsa',
-  ],
-  Bulk: [
-    'kirkland', 'kirkland signature', 'bulk',
   ],
   Household: [
     'paper towels', 'toilet paper', 'trash bags', 'dish soap', 'laundry detergent',

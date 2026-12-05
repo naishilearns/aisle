@@ -255,13 +255,7 @@ export default function AddSheet({ open, onClose, onAdd, items = [], allStores =
             />
             {flash ? (
               <span style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'var(--hint-chip-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--flash-color)', fontSize: 16 }}>✓</span>
-            ) : (
-              <span style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'var(--hint-chip-bg)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>
-                  <rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
-                </svg>
-              </span>
-            )}
+            ) : null}
           </div>
 
           {/* Duplicate toast */}

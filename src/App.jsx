@@ -423,8 +423,14 @@ export default function App() {
     return (
       <div className="px-5 pt-2">
         <StoreCard full store={store} colors={colors} tilt={0} right={<Progress />} paperColor={paperColor}>
-          {grouped.map(({ category, items: catItems }) => (
+          {grouped.map(({ category, items: catItems }, idx) => (
             <div key={category}>
+              {idx > 0 && (
+                <div
+                  aria-hidden="true"
+                  style={{ margin: '8px 16px 6px', borderTop: '1.5px dotted var(--divider-strong)' }}
+                />
+              )}
               <CategoryHeader category={category} />
               {catItems.map(item => (
                 <ItemCard
